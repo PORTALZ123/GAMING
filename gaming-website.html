@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS ARENA — Play Beyond Reality</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --neon-cyan:#00F5FF;
+  --neon-purple:#BF00FF;
+  --neon-pink:#FF0080;
+  --neon-green:#00FF88;
+  --neon-orange:#FF6B00;
+  --dark:#020408;
+  --dark2:#060D14;
+  --dark3:#0A1520;
+  --panel:#081018;
+  --panel2:#0C1822;
+  --border:#0F2535;
+  --muted:#3A5A72;
+  --text:#8BABB8;
+  --light:#C8DDE8;
+  --white:#EFF8FF;
+  --font-hud:'Orbitron',monospace;
+  --font-body:'Rajdhani',sans-serif;
+  --font-mono:'Share Tech Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{background:var(--dark);color:var(--light);font-family:var(--font-body);overflow-x:hidden;cursor:none}
+
+/* PARTICLE CANVAS */
+#particle-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* CUSTOM CURSOR */
+#cursor-ring{
+  position:fixed;width:32px;height:32px;
+  border:1.5px solid var(--neon-cyan);
+  border-radius:50%;pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:width .25s,height .25s,border-color .25s,opacity .2s;
+  box-shadow:0 0 12px rgba(0,245,255,.4),inset 0 0 6px rgba(0,245,255,.1);
+}
+#cursor-dot{
+  position:fixed;width:5px;height:5px;
+  background:var(--neon-cyan);border-radius:50%;
+  pointer-events:none;z-index:10000;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 8px var(--neon-cyan);
+}
+#cursor-trail{position:fixed;pointer-events:none;z-index:9997}
+body.hovering #cursor-ring{width:56px;height:56px;border-color:var(--neon-purple);box-shadow:0 0 20px rgba(191,0,255,.5)}
+
+/* SCANLINES OVERLAY */
+body::before{
+  content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.05) 2px,rgba(0,0,0,.05) 4px);
+}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 60px;height:72px;
+  background:rgba(2,4,8,.85);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);
+}
+.nav-logo{
+  font-family:var(--font-hud);font-size:22px;font-weight:900;
+  letter-spacing:4px;color:var(--white);text-decoration:none;
+  text-shadow:0 0 20px rgba(0,245,255,.5);
+}
+.nav-logo span{color:var(--neon-cyan)}
+.nav-links{display:flex;gap:40px;list-style:none}
+.nav-links a{
+  font-family:var(--font-body);font-size:13px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;text-decoration:none;
+  color:var(--muted);transition:color .2s,text-shadow .2s;
+}
+.nav-links a:hover{color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,245,255,.5)}
+.nav-cta{
+  font-family:var(--font-hud);font-size:11px;font-weight:700;
+  letter-spacing:2px;padding:10px 24px;
+  background:transparent;border:1px solid var(--neon-cyan);
+  color:var(--neon-cyan);text-decoration:none;text-transform:uppercase;
+  position:relative;overflow:hidden;transition:color .3s;cursor:none;
+}
+.nav-cta::before{
+  content:'';position:absolute;inset:0;
+  background:var(--neon-cyan);transform:translateX(-101%);
+  transition:transform .3s cubic-bezier(.77,0,.175,1);
+}
+.nav-cta:hover::before{transform:translateX(0)}
+.nav-cta:hover{color:var(--dark)}
+.nav-cta span{position:relative;z-index:1}
+
+/* HERO */
+.hero{
+  position:relative;min-height:100vh;
+  display:flex;align-items:center;
+  overflow:hidden;padding-top:72px;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background-image:url('https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1920&q=85');
+  background-size:cover;background-position:center 20%;
+  will-change:transform;
+}
+.hero-bg::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(110deg,rgba(2,4,8,.97) 0%,rgba(2,4,8,.85) 50%,rgba(2,4,8,.5) 100%);
+}
+.hero-grid-overlay{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,245,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,245,255,.03) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+.hero-content{
+  position:relative;z-index:2;padding:0 60px;
+  max-width:1000px;
+}
+.hero-status{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--font-mono);font-size:12px;
+  color:var(--neon-green);letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:24px;padding:8px 16px;
+  border:1px solid rgba(0,255,136,.2);
+  background:rgba(0,255,136,.05);
+}
+.status-dot{width:7px;height:7px;background:var(--neon-green);border-radius:50%;animation:pulse 1.5s ease-in-out infinite;box-shadow:0 0 6px var(--neon-green)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.hero-title{
+  font-family:var(--font-hud);
+  font-size:clamp(56px,9vw,130px);
+  font-weight:900;line-height:.9;
+  color:var(--white);margin-bottom:12px;
+  text-shadow:0 0 60px rgba(0,245,255,.15);
+}
+.hero-title .line2{
+  color:transparent;
+  -webkit-text-stroke:1px var(--neon-cyan);
+  display:block;
+  text-shadow:0 0 30px rgba(0,245,255,.3);
+}
+.hero-title .line3{color:var(--neon-purple);display:block;text-shadow:0 0 40px rgba(191,0,255,.4)}
+.hero-tagline{
+  font-family:var(--font-body);font-size:18px;font-weight:300;
+  line-height:1.7;color:var(--text);max-width:480px;
+  margin-bottom:48px;letter-spacing:.5px;
+}
+.hero-actions{display:flex;gap:16px;align-items:center;margin-bottom:64px}
+.btn-primary-neon{
+  font-family:var(--font-hud);font-size:12px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;text-decoration:none;
+  padding:18px 44px;position:relative;overflow:hidden;cursor:none;
+  background:var(--neon-cyan);color:var(--dark);display:inline-block;
+  transition:transform .2s,box-shadow .3s;
+  box-shadow:0 0 30px rgba(0,245,255,.3);
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-primary-neon:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(0,245,255,.5)}
+.btn-ghost-neon{
+  font-family:var(--font-hud);font-size:12px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;text-decoration:none;
+  padding:18px 44px;cursor:none;display:inline-block;
+  background:transparent;color:var(--neon-purple);
+  border:1px solid var(--neon-purple);
+  transition:background .3s,box-shadow .3s,transform .2s;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-ghost-neon:hover{background:rgba(191,0,255,.1);box-shadow:0 0 30px rgba(191,0,255,.3);transform:translateY(-2px)}
+.hero-stats{display:flex;gap:48px}
+.hero-stat{}
+.hero-stat-num{font-family:var(--font-hud);font-size:28px;font-weight:700;color:var(--neon-cyan)}
+.hero-stat-label{font-size:13px;font-weight:500;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+
+/* TICKER */
+.ticker-wrap{
+  position:relative;z-index:2;background:var(--panel);
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  padding:14px 0;overflow:hidden;
+}
+.ticker{display:flex;gap:0;white-space:nowrap;animation:ticker 28s linear infinite}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker-item{
+  display:inline-flex;align-items:center;gap:14px;
+  font-family:var(--font-mono);font-size:12px;
+  color:var(--muted);padding:0 40px;letter-spacing:1px;
+}
+.ticker-item span{color:var(--neon-cyan);font-size:10px}
+
+/* GAMES SECTION */
+.games-section{
+  position:relative;z-index:2;
+  padding:120px 60px;background:var(--dark);
+}
+.games-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:64px}
+.section-eyebrow{
+  font-family:var(--font-mono);font-size:12px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--neon-cyan);margin-bottom:12px;
+}
+.section-title{
+  font-family:var(--font-hud);font-size:clamp(36px,5vw,64px);
+  font-weight:900;letter-spacing:2px;color:var(--white);line-height:.95;
+}
+.games-grid{
+  display:grid;grid-template-columns:2fr 1fr 1fr;
+  grid-template-rows:auto auto;gap:2px;
+}
+.game-card{
+  position:relative;overflow:hidden;cursor:none;
+  transition:transform .4s cubic-bezier(.23,1,.32,1);
+}
+.game-card:hover{transform:scale(1.02);z-index:10}
+.game-card:hover .game-overlay{opacity:1}
+.game-card:hover .game-img{transform:scale(1.08)}
+.game-card:hover .game-hover-bar{transform:translateY(0)}
+.game-card.large{grid-row:span 2}
+.game-img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .6s cubic-bezier(.23,1,.32,1);
+  filter:brightness(.85) saturate(1.2);
+}
+.game-card.large .game-img{height:580px}
+.game-card:not(.large) .game-img{height:289px}
+.game-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(0deg,rgba(2,4,8,.95) 0%,rgba(2,4,8,.3) 60%,transparent 100%);
+  opacity:.85;transition:opacity .3s;
+}
+.game-info{position:absolute;bottom:0;left:0;right:0;padding:24px;z-index:2}
+.game-badge{
+  display:inline-block;font-family:var(--font-mono);font-size:10px;
+  letter-spacing:2px;text-transform:uppercase;
+  padding:4px 10px;margin-bottom:10px;
+  border:1px solid var(--neon-cyan);color:var(--neon-cyan);
+  background:rgba(0,245,255,.08);
+}
+.game-badge.hot{border-color:var(--neon-pink);color:var(--neon-pink);background:rgba(255,0,128,.08)}
+.game-badge.new{border-color:var(--neon-green);color:var(--neon-green);background:rgba(0,255,136,.08)}
+.game-title{font-family:var(--font-hud);font-size:20px;font-weight:700;color:var(--white);margin-bottom:6px;letter-spacing:1px}
+.game-card.large .game-title{font-size:32px}
+.game-meta{font-family:var(--font-body);font-size:13px;color:var(--text);font-weight:400}
+.game-hover-bar{
+  position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--neon-cyan),var(--neon-purple));
+  transform:translateY(-100%);transition:transform .3s;
+}
+.game-rating{
+  position:absolute;top:16px;right:16px;z-index:3;
+  font-family:var(--font-hud);font-size:13px;font-weight:700;
+  color:var(--neon-orange);
+  background:rgba(2,4,8,.8);padding:6px 12px;
+  border:1px solid rgba(255,107,0,.3);
+}
+
+/* LEADERBOARD */
+.leaderboard-section{
+  position:relative;z-index:2;
+  padding:120px 60px;background:var(--dark2);
+  border-top:1px solid var(--border);
+}
+.lb-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:start}
+.lb-visual{position:relative}
+.lb-image-wrap{
+  position:relative;overflow:hidden;
+  border:1px solid var(--border);
+}
+.lb-image-wrap img{width:100%;height:480px;object-fit:cover;display:block;filter:brightness(.8) saturate(1.3)}
+.lb-image-wrap::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,245,255,.08) 0%,transparent 60%);
+}
+.lb-hud{
+  position:absolute;top:20px;left:20px;right:20px;
+  font-family:var(--font-mono);font-size:11px;letter-spacing:1px;
+  color:var(--neon-cyan);opacity:.8;
+  display:flex;justify-content:space-between;
+}
+.lb-corner{
+  position:absolute;width:20px;height:20px;
+  border-color:var(--neon-cyan);
+}
+.lb-corner.tl{top:0;left:0;border-top:1px solid;border-left:1px solid}
+.lb-corner.tr{top:0;right:0;border-top:1px solid;border-right:1px solid}
+.lb-corner.bl{bottom:0;left:0;border-bottom:1px solid;border-left:1px solid}
+.lb-corner.br{bottom:0;right:0;border-bottom:1px solid;border-right:1px solid}
+.lb-table{display:flex;flex-direction:column;gap:0}
+.lb-row{
+  display:flex;align-items:center;gap:20px;
+  padding:18px 0;border-bottom:1px solid var(--border);
+  position:relative;transition:background .2s,padding .2s;cursor:none;
+}
+.lb-row:hover{background:rgba(0,245,255,.03);padding-left:12px}
+.lb-row:hover .lb-player-name{color:var(--neon-cyan)}
+.lb-rank{
+  font-family:var(--font-hud);font-size:13px;font-weight:700;
+  width:36px;text-align:center;flex-shrink:0;
+}
+.rank-1{color:var(--neon-orange);text-shadow:0 0 10px rgba(255,107,0,.5)}
+.rank-2{color:var(--light)}
+.rank-3{color:var(--muted)}
+.rank-other{color:var(--muted)}
+.lb-avatar{
+  width:40px;height:40px;border-radius:2px;object-fit:cover;flex-shrink:0;
+  border:1px solid var(--border);filter:brightness(.9);
+}
+.lb-player-name{font-family:var(--font-hud);font-size:14px;font-weight:700;color:var(--light);flex:1;transition:color .2s;letter-spacing:1px}
+.lb-score{font-family:var(--font-mono);font-size:13px;color:var(--neon-cyan)}
+.lb-kills{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.lb-bar-wrap{position:relative;z-index:3}
+.lb-bar-bg{width:80px;height:4px;background:var(--border);overflow:hidden}
+.lb-bar-fill{height:100%;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-purple));transition:width .8s ease}
+
+/* TRAINERS = CHARACTERS */
+.characters-section{
+  position:relative;z-index:2;
+  padding:120px 60px;background:var(--dark);
+}
+.chars-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:2px;
+  margin-top:64px;
+}
+.char-card{
+  position:relative;overflow:hidden;cursor:none;
+  background:var(--panel);
+  transition:transform .4s cubic-bezier(.23,1,.32,1);
+}
+.char-card:hover{transform:translateY(-8px)}
+.char-card:hover .char-img{filter:brightness(1) saturate(1.4);transform:scale(1.05)}
+.char-card:hover .char-glow{opacity:1}
+.char-card:hover .char-stats{transform:translateY(0);opacity:1}
+.char-img{
+  width:100%;height:420px;object-fit:cover;object-position:top;
+  display:block;filter:brightness(.75) saturate(1.2);
+  transition:filter .4s,transform .6s cubic-bezier(.23,1,.32,1);
+}
+.char-glow{
+  position:absolute;inset:0;opacity:0;transition:opacity .4s;
+}
+.char-glow.cyan{background:linear-gradient(0deg,rgba(0,245,255,.15) 0%,transparent 60%)}
+.char-glow.purple{background:linear-gradient(0deg,rgba(191,0,255,.15) 0%,transparent 60%)}
+.char-glow.pink{background:linear-gradient(0deg,rgba(255,0,128,.15) 0%,transparent 60%)}
+.char-info{
+  position:absolute;bottom:0;left:0;right:0;padding:28px;
+  background:linear-gradient(0deg,rgba(2,4,8,.95) 0%,transparent 100%);
+}
+.char-class{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:3px;
+  text-transform:uppercase;margin-bottom:6px;
+}
+.char-class.cyan{color:var(--neon-cyan)}
+.char-class.purple{color:var(--neon-purple)}
+.char-class.pink{color:var(--neon-pink)}
+.char-name{font-family:var(--font-hud);font-size:24px;font-weight:900;color:var(--white);letter-spacing:2px;margin-bottom:4px}
+.char-role{font-size:13px;color:var(--text);font-weight:400}
+.char-stats{
+  position:absolute;top:20px;right:20px;
+  background:rgba(2,4,8,.85);border:1px solid var(--border);
+  padding:14px;display:flex;flex-direction:column;gap:10px;
+  transform:translateX(20px);opacity:0;transition:transform .3s,opacity .3s;
+}
+.char-stat-row{display:flex;align-items:center;gap:10px}
+.char-stat-label{font-family:var(--font-mono);font-size:10px;color:var(--muted);width:50px;letter-spacing:1px}
+.char-stat-bar{width:60px;height:3px;background:var(--border)}
+.char-stat-fill{height:100%;background:var(--neon-cyan)}
+.char-stat-fill.p{background:var(--neon-purple)}
+.char-stat-fill.pk{background:var(--neon-pink)}
+.char-top-bar{position:absolute;top:0;left:0;right:0;height:2px}
+.char-top-bar.cyan{background:var(--neon-cyan);box-shadow:0 0 10px var(--neon-cyan)}
+.char-top-bar.purple{background:var(--neon-purple);box-shadow:0 0 10px var(--neon-purple)}
+.char-top-bar.pink{background:var(--neon-pink);box-shadow:0 0 10px var(--neon-pink)}
+
+/* MEMBERSHIP */
+.plans-section{
+  position:relative;z-index:2;
+  padding:120px 60px;background:var(--dark2);
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+}
+.plans-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:2px;
+  margin-top:64px;
+}
+.plan-card{
+  background:var(--panel);padding:48px 36px;
+  border:1px solid var(--border);position:relative;
+  overflow:hidden;transition:border-color .3s,transform .3s;cursor:none;
+}
+.plan-card:hover{transform:translateY(-4px)}
+.plan-card.featured{
+  border-color:var(--neon-cyan);
+  background:linear-gradient(160deg,rgba(0,245,255,.05) 0%,var(--panel) 50%);
+}
+.plan-card.featured::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--neon-cyan),var(--neon-purple));
+}
+.plan-popular{
+  position:absolute;top:20px;right:20px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:2px;
+  text-transform:uppercase;padding:5px 12px;
+  background:rgba(0,245,255,.1);border:1px solid var(--neon-cyan);
+  color:var(--neon-cyan);
+}
+.plan-name{
+  font-family:var(--font-hud);font-size:13px;font-weight:700;
+  letter-spacing:4px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:20px;
+}
+.plan-price{
+  font-family:var(--font-hud);font-size:52px;font-weight:900;
+  color:var(--white);line-height:1;margin-bottom:4px;
+}
+.plan-price sup{font-size:22px;vertical-align:super;color:var(--neon-cyan)}
+.plan-price sub{font-size:16px;vertical-align:baseline;color:var(--muted)}
+.plan-divider{height:1px;background:var(--border);margin:28px 0}
+.plan-features{list-style:none;display:flex;flex-direction:column;gap:14px;margin-bottom:36px}
+.plan-features li{
+  display:flex;align-items:center;gap:12px;
+  font-size:15px;font-weight:400;color:var(--text);
+}
+.plan-features li::before{
+  content:'';display:block;width:14px;height:14px;flex-shrink:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7l3.5 3.5L12 3' stroke='%2300F5FF' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.plan-features li.off{color:var(--muted)}
+.plan-features li.off::before{
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%233A5A72' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.plan-btn{
+  display:block;text-align:center;
+  font-family:var(--font-hud);font-size:12px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;text-decoration:none;
+  padding:16px;border:1px solid var(--border);color:var(--text);
+  background:transparent;transition:all .3s;cursor:none;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+}
+.plan-btn:hover{border-color:var(--neon-cyan);color:var(--neon-cyan);background:rgba(0,245,255,.05)}
+.plan-card.featured .plan-btn{background:var(--neon-cyan);color:var(--dark);border:none}
+.plan-card.featured .plan-btn:hover{background:#00d4e0;box-shadow:0 0 30px rgba(0,245,255,.3)}
+
+/* NEWS */
+.news-section{
+  position:relative;z-index:2;
+  padding:120px 60px;background:var(--dark);
+}
+.news-grid{
+  display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:2px;
+  margin-top:64px;
+}
+.news-card{position:relative;overflow:hidden;cursor:none;background:var(--panel)}
+.news-card:hover .news-img{transform:scale(1.06);filter:brightness(.7) saturate(1.3)}
+.news-card:hover .news-read{color:var(--neon-cyan)}
+.news-img{
+  width:100%;object-fit:cover;display:block;
+  filter:brightness(.6) saturate(1.2);
+  transition:transform .5s cubic-bezier(.23,1,.32,1),filter .4s;
+}
+.news-card.main .news-img{height:360px}
+.news-card:not(.main) .news-img{height:240px}
+.news-body{padding:24px}
+.news-tag{
+  display:inline-block;font-family:var(--font-mono);font-size:10px;
+  letter-spacing:2px;text-transform:uppercase;color:var(--neon-purple);
+  border:1px solid rgba(191,0,255,.3);padding:3px 10px;margin-bottom:12px;
+}
+.news-title{font-family:var(--font-hud);font-size:17px;font-weight:700;color:var(--white);line-height:1.3;margin-bottom:10px;letter-spacing:.5px}
+.news-card.main .news-title{font-size:24px}
+.news-date{font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:8px}
+.news-read{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);transition:color .2s;
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+}
+.news-read::after{content:'→';transition:transform .2s}
+.news-card:hover .news-read::after{transform:translateX(4px)}
+
+/* CTA */
+.cta-section{
+  position:relative;z-index:2;overflow:hidden;
+  padding:140px 60px;
+  background:var(--dark2);border-top:1px solid var(--border);
+}
+.cta-bg{
+  position:absolute;inset:0;
+  background-image:url('https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1800&q=80');
+  background-size:cover;background-position:center;
+  opacity:.12;filter:saturate(1.5);
+}
+.cta-grid-overlay{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,245,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,.04) 1px,transparent 1px);
+  background-size:80px 80px;
+}
+.cta-content{position:relative;z-index:2;text-align:center;max-width:760px;margin:0 auto}
+.cta-glow{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:600px;height:300px;
+  background:radial-gradient(ellipse,rgba(0,245,255,.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.cta-title{
+  font-family:var(--font-hud);font-size:clamp(48px,7vw,96px);
+  font-weight:900;letter-spacing:2px;color:var(--white);
+  line-height:.9;margin-bottom:24px;
+}
+.cta-title span{color:var(--neon-cyan);text-shadow:0 0 40px rgba(0,245,255,.4)}
+.cta-sub{font-size:17px;font-weight:300;line-height:1.7;color:var(--text);margin-bottom:48px}
+.cta-actions{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+
+/* FOOTER */
+footer{
+  position:relative;z-index:2;
+  background:var(--panel);
+  border-top:1px solid var(--border);
+  padding:60px;
+}
+.footer-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:48px}
+.footer-logo{
+  font-family:var(--font-hud);font-size:28px;font-weight:900;
+  letter-spacing:4px;color:var(--white);
+  text-shadow:0 0 20px rgba(0,245,255,.3);
+}
+.footer-logo span{color:var(--neon-cyan)}
+.footer-tagline{font-size:13px;color:var(--muted);margin-top:8px;font-weight:400}
+.footer-links{display:flex;gap:60px}
+.footer-col-title{
+  font-family:var(--font-hud);font-size:11px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;
+  color:var(--neon-cyan);margin-bottom:20px;
+}
+.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.footer-col a{
+  font-size:14px;font-weight:400;color:var(--muted);
+  text-decoration:none;transition:color .2s;
+}
+.footer-col a:hover{color:var(--light)}
+.footer-bottom{
+  border-top:1px solid var(--border);padding-top:24px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.footer-copy{font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:1px}
+.footer-socials{display:flex;gap:16px}
+.social-btn{
+  width:36px;height:36px;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--muted);font-size:13px;text-decoration:none;
+  transition:border-color .2s,color .2s;cursor:none;
+  font-family:var(--font-mono);font-weight:700;
+}
+.social-btn:hover{border-color:var(--neon-cyan);color:var(--neon-cyan)}
+
+/* UTILS */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+<div id="cursor-ring"></div>
+<div id="cursor-dot"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#"><span>NEXUS</span>ARENA</a>
+  <ul class="nav-links">
+    <li><a href="#games">Games</a></li>
+    <li><a href="#leaderboard">Leaderboard</a></li>
+    <li><a href="#roster">Roster</a></li>
+    <li><a href="#news">News</a></li>
+  </ul>
+  <a class="nav-cta" href="#plans"><span>JOIN NOW</span></a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-bg" id="hero-parallax"></div>
+  <div class="hero-grid-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-status reveal"><div class="status-dot"></div>SERVERS ONLINE — 284,391 PLAYERS ACTIVE</div>
+    <h1 class="hero-title reveal">
+      PLAY
+      <span class="line2">BEYOND</span>
+      <span class="line3">REALITY</span>
+    </h1>
+    <p class="hero-tagline reveal">The most immersive competitive gaming platform on the planet. Forge your legend. Climb the ranks. Dominate the arena.</p>
+    <div class="hero-actions reveal">
+      <a href="#plans" class="btn-primary-neon">Enter Arena</a>
+      <a href="#games" class="btn-ghost-neon">Browse Games</a>
+    </div>
+    <div class="hero-stats reveal">
+      <div class="hero-stat"><div class="hero-stat-num">284K+</div><div class="hero-stat-label">Active Players</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">47</div><div class="hero-stat-label">Games</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">$2.4M</div><div class="hero-stat-label">Prize Pool</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">99.9%</div><div class="hero-stat-label">Uptime</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="ticker-item"><span>◆</span> TOURNAMENT: CYBER CLASH 2025 — REGISTRATION OPEN</span>
+    <span class="ticker-item"><span>◆</span> NEW GAME: VOID PROTOCOL RELEASED</span>
+    <span class="ticker-item"><span>◆</span> PRIZE POOL: $500,000 SEASON CHAMPIONSHIP</span>
+    <span class="ticker-item"><span>◆</span> PATCH 4.7.1 — BALANCE UPDATES LIVE</span>
+    <span class="ticker-item"><span>◆</span> GLOBAL RANK RESET — SEASON 8 BEGINS</span>
+    <span class="ticker-item"><span>◆</span> TOURNAMENT: CYBER CLASH 2025 — REGISTRATION OPEN</span>
+    <span class="ticker-item"><span>◆</span> NEW GAME: VOID PROTOCOL RELEASED</span>
+    <span class="ticker-item"><span>◆</span> PRIZE POOL: $500,000 SEASON CHAMPIONSHIP</span>
+    <span class="ticker-item"><span>◆</span> PATCH 4.7.1 — BALANCE UPDATES LIVE</span>
+    <span class="ticker-item"><span>◆</span> GLOBAL RANK RESET — SEASON 8 BEGINS</span>
+  </div>
+</div>
+
+<!-- GAMES -->
+<section class="games-section" id="games">
+  <div class="games-header reveal">
+    <div>
+      <div class="section-eyebrow">// FEATURED_TITLES</div>
+      <h2 class="section-title">PLAY<br>THE BEST</h2>
+    </div>
+    <a href="#" class="btn-ghost-neon" style="font-size:11px;padding:14px 28px">VIEW ALL GAMES</a>
+  </div>
+  <div class="games-grid reveal">
+    <div class="game-card large">
+      <div class="game-hover-bar"></div>
+      <img class="game-img" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=900&q=85" alt="Cyber Storm">
+      <div class="game-overlay"></div>
+      <div class="game-rating">★ 9.8</div>
+      <div class="game-info">
+        <div class="game-badge hot">🔥 HOT</div>
+        <div class="game-title">CYBER STORM</div>
+        <div class="game-meta">Battle Royale · 128,000 Active Players</div>
+      </div>
+    </div>
+    <div class="game-card">
+      <div class="game-hover-bar"></div>
+      <img class="game-img" src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&q=80" alt="Void Protocol">
+      <div class="game-overlay"></div>
+      <div class="game-rating">★ 9.4</div>
+      <div class="game-info">
+        <div class="game-badge new">NEW</div>
+        <div class="game-title">VOID PROTOCOL</div>
+        <div class="game-meta">FPS · Tactical Shooter</div>
+      </div>
+    </div>
+    <div class="game-card">
+      <div class="game-hover-bar"></div>
+      <img class="game-img" src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&q=80" alt="Neon Drift">
+      <div class="game-overlay"></div>
+      <div class="game-rating">★ 8.9</div>
+      <div class="game-info">
+        <div class="game-badge">RACING</div>
+        <div class="game-title">NEON DRIFT</div>
+        <div class="game-meta">Racing · 12 Player Races</div>
+      </div>
+    </div>
+    <div class="game-card">
+      <div class="game-hover-bar"></div>
+      <img class="game-img" src="https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=600&q=80" alt="Dark Siege">
+      <div class="game-overlay"></div>
+      <div class="game-rating">★ 9.1</div>
+      <div class="game-info">
+        <div class="game-badge">STRATEGY</div>
+        <div class="game-title">DARK SIEGE</div>
+        <div class="game-meta">Strategy · Tower Defense</div>
+      </div>
+    </div>
+    <div class="game-card">
+      <div class="game-hover-bar"></div>
+      <img class="game-img" src="https://images.unsplash.com/photo-1535223289827-42f1e9919769?w=600&q=80" alt="Phantom Strike">
+      <div class="game-overlay"></div>
+      <div class="game-rating">★ 9.6</div>
+      <div class="game-info">
+        <div class="game-badge hot">🔥 HOT</div>
+        <div class="game-title">PHANTOM STRIKE</div>
+        <div class="game-meta">MOBA · 5v5 Ranked</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LEADERBOARD -->
+<section class="leaderboard-section" id="leaderboard">
+  <div class="lb-grid">
+    <div class="lb-visual reveal">
+      <div class="lb-image-wrap">
+        <img src="https://images.unsplash.com/photo-1580327344181-c1163234e5a0?w=800&q=85" alt="Pro Player">
+        <div class="lb-hud"><span>SEASON_08</span><span>LIVE</span></div>
+        <div class="lb-corner tl"></div>
+        <div class="lb-corner tr"></div>
+        <div class="lb-corner bl"></div>
+        <div class="lb-corner br"></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="section-eyebrow">// GLOBAL_RANKINGS</div>
+      <h2 class="section-title" style="margin-bottom:40px">LEADER<br>BOARD</h2>
+      <div class="lb-table">
+        <div class="lb-row">
+          <div class="lb-rank rank-1">#1</div>
+          <img class="lb-avatar" src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=80&q=80" alt="Player">
+          <div class="lb-player-name">SHADOWBYTE</div>
+          <div class="lb-bar-wrap"><div class="lb-bar-bg"><div class="lb-bar-fill" style="width:95%"></div></div></div>
+          <div class="lb-score">284,910</div>
+          <div class="lb-kills">2.4K</div>
+        </div>
+        <div class="lb-row">
+          <div class="lb-rank rank-2">#2</div>
+          <img class="lb-avatar" src="https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=80&q=80" alt="Player">
+          <div class="lb-player-name">NULLVOID</div>
+          <div class="lb-bar-wrap"><div class="lb-bar-bg"><div class="lb-bar-fill" style="width:87%"></div></div></div>
+          <div class="lb-score">261,440</div>
+          <div class="lb-kills">2.1K</div>
+        </div>
+        <div class="lb-row">
+          <div class="lb-rank rank-3">#3</div>
+          <img class="lb-avatar" src="https://images.unsplash.com/photo-1603415526960-f7e0328c63b1?w=80&q=80" alt="Player">
+          <div class="lb-player-name">HEXKNIGHT</div>
+          <div class="lb-bar-wrap"><div class="lb-bar-bg"><div class="lb-bar-fill" style="width:80%"></div></div></div>
+          <div class="lb-score">238,770</div>
+          <div class="lb-kills">1.9K</div>
+        </div>
+        <div class="lb-row">
+          <div class="lb-rank rank-other">#4</div>
+          <img class="lb-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&q=80" alt="Player">
+          <div class="lb-player-name">PXLREAPER</div>
+          <div class="lb-bar-wrap"><div class="lb-bar-bg"><div class="lb-bar-fill" style="width:72%"></div></div></div>
+          <div class="lb-score">211,200</div>
+          <div class="lb-kills">1.7K</div>
+        </div>
+        <div class="lb-row">
+          <div class="lb-rank rank-other">#5</div>
+          <img class="lb-avatar" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=80&q=80" alt="Player">
+          <div class="lb-player-name">GLITCH_X</div>
+          <div class="lb-bar-wrap"><div class="lb-bar-bg"><div class="lb-bar-fill" style="width:65%"></div></div></div>
+          <div class="lb-score">198,560</div>
+          <div class="lb-kills">1.5K</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHARACTERS / ROSTER -->
+<section class="characters-section" id="roster">
+  <div class="reveal">
+    <div class="section-eyebrow">// PRO_ROSTER</div>
+    <h2 class="section-title">MEET THE<br>LEGENDS</h2>
+  </div>
+  <div class="chars-grid">
+    <div class="char-card reveal">
+      <div class="char-top-bar cyan"></div>
+      <img class="char-img" src="https://images.unsplash.com/photo-1603415526960-f7e0328c63b1?w=600&q=85" alt="Player Ghost">
+      <div class="char-glow cyan"></div>
+      <div class="char-info">
+        <div class="char-class cyan">// SNIPER</div>
+        <div class="char-name">GHOST_X</div>
+        <div class="char-role">Pro Sniper · 3× World Champion</div>
+      </div>
+      <div class="char-stats">
+        <div class="char-stat-row"><span class="char-stat-label">AIM</span><div class="char-stat-bar"><div class="char-stat-fill" style="width:95%"></div></div></div>
+        <div class="char-stat-row"><span class="char-stat-label">SPEED</span><div class="char-stat-bar"><div class="char-stat-fill" style="width:72%"></div></div></div>
+        <div class="char-stat-row"><span class="char-stat-label">IQ</span><div class="char-stat-bar"><div class="char-stat-fill" style="width:88%"></div></div></div>
+      </div>
+    </div>
+    <div class="char-card reveal" style="transition-delay:.1s">
+      <div class="char-top-bar purple"></div>
+      <img class="char-img" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=600&q=85" alt="Player Volt">
+      <div class="char-glow purple"></div>
+      <div class="char-info">
+        <div class="char-class purple">// ASSAULT</div>
+        <div class="char-name">VOLT</div>
+        <div class="char-role">Aggressive Fragger · 1,200 Ranked Wins</div>
+      </div>
+      <div class="char-stats">
+        <div class="char-stat-row"><span class="char-stat-label">AIM</span><div class="char-stat-bar"><div class="char-stat-fill p" style="width:88%"></div></div></div>
+        <div class="char-stat-row"><span class="char-stat-label">SPEED</span><div class="char-stat-bar"><div class="char-stat-fill p" style="width:97%"></div></div></div>
+        <div class="char-stat-row"><span class="char-stat-label">IQ</span><div class="char-stat-bar"><div class="char-stat-fill p" style="width:80%"></div></div></div>
+      </div>
+    </div>
+    <div class="char-card reveal" style="transition-delay:.2s">
+      <div class="char-top-bar pink"></div>
+      <img class="char-img" src="https://images.unsplash.com/photo-1622188174874-d32b1f6b1a83?w=600&q=85" alt="Player Nova">
+      <div class="char-glow pink"></div>
+      <div class="char-info">
+        <div class="char-class pink">// STRATEGIST</div>
+        <div class="char-name">NOVA</div>
+        <div class="char-role">IGL · Tactical Commander</div>
+      </div>
+      <div class="char-stats">
+        <div class="char-stat-row"><span class="char-stat-label">AIM</span><div class="char-stat-bar"><div class="char-stat-fill pk" style="width:80%"></div></div></div>
+        <div class="char-stat-row"><span class="char-stat-label">SPEED</span><div class="char-stat-bar"><div class="char-stat-fill pk" style="width:75%"></div></div></div>
+        <div class="char-stat-row"><span class="char-stat-label">IQ</span><div class="char-stat-bar"><div class="char-stat-fill pk" style="width:99%"></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLANS -->
+<section class="plans-section" id="plans">
+  <div class="reveal" style="text-align:center;margin-bottom:0">
+    <div class="section-eyebrow" style="text-align:center">// MEMBERSHIP_TIERS</div>
+    <h2 class="section-title" style="text-align:center">CHOOSE<br>YOUR RANK</h2>
+  </div>
+  <div class="plans-grid">
+    <div class="plan-card reveal">
+      <div class="plan-name">RECRUIT</div>
+      <div class="plan-price"><sup>$</sup>0<sub>/mo</sub></div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li>Access to 10 Free Games</li>
+        <li>Basic Stats Tracker</li>
+        <li>Community Forums</li>
+        <li class="off">Ranked Matchmaking</li>
+        <li class="off">Tournament Access</li>
+        <li class="off">Custom Profile Badge</li>
+      </ul>
+      <a href="#" class="plan-btn">START FREE</a>
+    </div>
+    <div class="plan-card featured reveal" style="transition-delay:.1s">
+      <div class="plan-popular">MOST POPULAR</div>
+      <div class="plan-name">ELITE</div>
+      <div class="plan-price"><sup>$</sup>19<sub>/mo</sub></div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li>Access to All 47 Games</li>
+        <li>Advanced Stats + Replay</li>
+        <li>Priority Matchmaking</li>
+        <li>Ranked Tournament Access</li>
+        <li>Custom Profile Badge</li>
+        <li class="off">Pro Coaching Sessions</li>
+      </ul>
+      <a href="#" class="plan-btn">GO ELITE</a>
+    </div>
+    <div class="plan-card reveal" style="transition-delay:.2s">
+      <div class="plan-name">LEGEND</div>
+      <div class="plan-price"><sup>$</sup>49<sub>/mo</sub></div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li>Everything in Elite</li>
+        <li>Pro Coaching (4hr/month)</li>
+        <li>VIP Tournament Invites</li>
+        <li>Revenue Share on Streams</li>
+        <li>1-on-1 Strategy Sessions</li>
+        <li>Legend Profile Frame</li>
+      </ul>
+      <a href="#" class="plan-btn">GO LEGEND</a>
+    </div>
+  </div>
+</section>
+
+<!-- NEWS -->
+<section class="news-section" id="news">
+  <div class="reveal" style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:64px">
+    <div>
+      <div class="section-eyebrow">// LATEST_INTEL</div>
+      <h2 class="section-title">NEWS &amp;<br>UPDATES</h2>
+    </div>
+    <a href="#" class="btn-ghost-neon" style="font-size:11px;padding:14px 28px">ALL ARTICLES</a>
+  </div>
+  <div class="news-grid reveal">
+    <div class="news-card main">
+      <img class="news-img" src="https://images.unsplash.com/photo-1560253023-3ec5d502959f?w=800&q=80" alt="Tournament">
+      <div class="news-body">
+        <div class="news-tag">Tournament</div>
+        <div class="news-date">// MAR 28, 2025</div>
+        <div class="news-title">Cyber Clash 2025: The Biggest Esports Event of the Decade Kicks Off</div>
+        <p style="font-size:14px;color:var(--text);line-height:1.7;font-weight:300">Over 4,000 teams from 82 countries compete for the $500,000 grand prize in the most anticipated tournament of the year.</p>
+        <div class="news-read">READ MORE</div>
+      </div>
+    </div>
+    <div class="news-card">
+      <img class="news-img" src="https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&q=80" alt="Patch">
+      <div class="news-body">
+        <div class="news-tag">Update</div>
+        <div class="news-date">// MAR 25, 2025</div>
+        <div class="news-title">Patch 4.7.1: Major Balance Changes Shake Up The Meta</div>
+        <div class="news-read">READ MORE</div>
+      </div>
+    </div>
+    <div class="news-card">
+      <img class="news-img" src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=600&q=80" alt="New Game">
+      <div class="news-body">
+        <div class="news-tag">New Release</div>
+        <div class="news-date">// MAR 20, 2025</div>
+        <div class="news-title">Void Protocol Early Access: Everything You Need to Know</div>
+        <div class="news-read">READ MORE</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-bg"></div>
+  <div class="cta-grid-overlay"></div>
+  <div class="cta-glow"></div>
+  <div class="cta-content reveal">
+    <div class="section-eyebrow" style="text-align:center">// YOUR_LEGEND_AWAITS</div>
+    <h2 class="cta-title">ENTER THE<br><span>ARENA</span></h2>
+    <p class="cta-sub">Join 284,000+ warriors competing for glory, prizes, and immortality on the global leaderboard. The game starts now.</p>
+    <div class="cta-actions">
+      <a href="#plans" class="btn-primary-neon">Create Account — Free</a>
+      <a href="#games" class="btn-ghost-neon">Browse Games</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div>
+      <div class="footer-logo"><span>NEXUS</span>ARENA</div>
+      <div class="footer-tagline">Play Beyond Reality</div>
+    </div>
+    <div class="footer-links">
+      <div class="footer-col">
+        <div class="footer-col-title">Platform</div>
+        <ul>
+          <li><a href="#">Games</a></li>
+          <li><a href="#">Tournaments</a></li>
+          <li><a href="#">Leaderboard</a></li>
+          <li><a href="#">Streaming</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Company</div>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Careers</a></li>
+          <li><a href="#">Press</a></li>
+          <li><a href="#">Partners</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Support</div>
+        <ul>
+          <li><a href="#">Help Center</a></li>
+          <li><a href="#">Community</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a href="#">Status</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2025 NEXUS ARENA — ALL RIGHTS RESERVED</div>
+    <div class="footer-socials">
+      <a class="social-btn" href="#">TW</a>
+      <a class="social-btn" href="#">DC</a>
+      <a class="social-btn" href="#">YT</a>
+      <a class="social-btn" href="#">IG</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── CURSOR ──────────────────────────────────────────────────
+const ring = document.getElementById('cursor-ring');
+const dot = document.getElementById('cursor-dot');
+let mx=window.innerWidth/2, my=window.innerHeight/2;
+let rx=mx, ry=my;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  dot.style.left = mx+'px'; dot.style.top = my+'px';
+});
+
+function animCursor() {
+  rx += (mx - rx) * 0.1;
+  ry += (my - ry) * 0.1;
+  ring.style.left = rx+'px'; ring.style.top = ry+'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+document.querySelectorAll('a,button,.game-card,.char-card,.plan-card,.lb-row,.news-card').forEach(el => {
+  el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+  el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+});
+
+// ── PARTICLE TRAIL ───────────────────────────────────────────
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width=window.innerWidth; canvas.height=window.innerHeight; });
+
+const particles = [];
+const COLORS = ['#00F5FF','#BF00FF','#FF0080','#00FF88'];
+
+document.addEventListener('mousemove', e => {
+  if (Math.random() < 0.4) {
+    particles.push({
+      x: e.clientX, y: e.clientY,
+      vx: (Math.random()-0.5)*2, vy: (Math.random()-1.5)*2,
+      size: Math.random()*3+1,
+      color: COLORS[Math.floor(Math.random()*COLORS.length)],
+      alpha: 1, life: 1
+    });
+  }
+});
+
+function drawParticles() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for (let i = particles.length-1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.04; p.life -= 0.025; p.alpha = p.life;
+    if (p.life <= 0) { particles.splice(i,1); continue; }
+    ctx.save();
+    ctx.globalAlpha = p.alpha * 0.7;
+    ctx.fillStyle = p.color;
+    ctx.shadowBlur = 8; ctx.shadowColor = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ── PARALLAX ────────────────────────────────────────────────
+const heroBg = document.getElementById('hero-parallax');
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  if (heroBg) heroBg.style.transform = `translateY(${y * 0.35}px)`;
+});
+
+// ── REVEAL ON SCROLL ─────────────────────────────────────────
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+
+// ── 3D TILT ON GAME CARDS ────────────────────────────────────
+document.querySelectorAll('.game-card,.char-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    const x = e.clientX - r.left - r.width/2;
+    const y = e.clientY - r.top - r.height/2;
+    const rx2 = (y / r.height) * -10;
+    const ry2 = (x / r.width) * 10;
+    card.style.transform = `perspective(800px) rotateX(${rx2}deg) rotateY(${ry2}deg) scale(1.03)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+    card.style.transition = 'transform .5s ease';
+    setTimeout(() => card.style.transition = '', 500);
+  });
+});
+
+// ── ANIMATED COUNTER ─────────────────────────────────────────
+function animateCounter(el, target, duration=1500) {
+  const start = performance.now();
+  const update = now => {
+    const t = Math.min((now - start) / duration, 1);
+    const val = Math.floor(t * target);
+    el.textContent = val.toLocaleString();
+    if (t < 1) requestAnimationFrame(update);
+    else el.textContent = target.toLocaleString();
+  };
+  requestAnimationFrame(update);
+}
+
+// ── LB BAR ANIMATION ─────────────────────────────────────────
+const lbObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('.lb-bar-fill').forEach(bar => {
+        const w = bar.style.width; bar.style.width='0';
+        setTimeout(() => { bar.style.transition='width 1s ease'; bar.style.width=w; }, 200);
+      });
+      lbObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.3 });
+document.querySelectorAll('.lb-table').forEach(t => lbObs.observe(t));
+</script>
+</body>
+</html>
